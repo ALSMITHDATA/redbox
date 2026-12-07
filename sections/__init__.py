@@ -1,0 +1,40 @@
+"""Shared contract for section modules.
+
+Each module in this package exposes `build(ctx) -> Section | list[Section]`. A Section is
+plain data; the Typst template decides how it looks.
+
+Block types (dicts):
+    {"type": "heading", "text": str}
+    {"type": "para", "text": str}
+    {"type": "verse", "lines": [str, ...]}
+    {"type": "writing", "lines": int}        # ruled space for handwriting
+    {"type": "pagebreak"}
+"""
+
+from dataclasses import dataclass, field, asdict
+from datetime import date
+from pathlib import Path
+
+
+@dataclass
+class Context:
+    date: date
+    config: object          # the config module
+    build_dir: Path
+
+
+@dataclass
+class Section:
+    title: str
+    style: str = "standard"
+    blocks: list = field(default_factory=list)
+
+    def to_dict(self):
+        return asdict(self)
+
+
+def heading(text): return {"type": "heading", "text": text}
+def para(text): return {"type": "para", "text": text}
+def verse(lines): return {"type": "verse", "lines": list(lines)}
+def writing(lines): return {"type": "writing", "lines": lines}
+def pagebreak(): return {"type": "pagebreak"}

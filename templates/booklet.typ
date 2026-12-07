@@ -1,0 +1,68 @@
+// A6 booklet. Data comes from the JSON written by print.py:
+//   typst compile --root <project> --input data=/build/content.json templates/booklet.typ
+#let data = json(sys.inputs.at("data"))
+#let base = data.page
+
+#let mm-of(x) = x * 1mm
+
+#let page-setup(style) = {
+  let p = base + data.styles.at(style, default: (:))
+  (
+    width: mm-of(p.width),
+    height: mm-of(p.height),
+    margin: (
+      top: mm-of(p.margin_top),
+      bottom: mm-of(p.margin_bottom),
+      left: mm-of(p.at("margin_left", default: p.margin_side)),
+      right: mm-of(p.at("margin_right", default: p.margin_side)),
+    ),
+    font: p.font,
+    size: p.font_size * 1pt,
+    leading: p.leading * 1em,
+  )
+}
+
+#let render-block(b) = {
+  if b.type == "heading" {
+    block(above: 1em, below: 0.6em, text(weight: "bold", size: 1.1em, b.text))
+  } else if b.type == "para" {
+    par(b.text)
+  } else if b.type == "verse" {
+    block(inset: (left: 1em), above: 0.8em, below: 0.8em,
+      b.lines.map(l => par(first-line-indent: 0pt, l)).join())
+  } else if b.type == "writing" {
+    for _ in range(b.lines) {
+      block(above: 0pt, below: 0pt, height: 6mm, width: 100%,
+        align(bottom, line(length: 100%, stroke: 0.3pt + luma(160))))
+    }
+  } else if b.type == "pagebreak" {
+    pagebreak(weak: true)
+  }
+}
+
+// Total page count, read by print.py via `typst query`.
+#context [#metadata(counter(page).final().first()) <pagecount>]
+
+#set document(title: "Red Box " + data.date_long)
+#set par(justify: true)
+#set text(lang: "en", hyphenate: true)
+
+#for section in data.sections {
+  let s = page-setup(section.style)
+  set page(
+    width: s.width, height: s.height, margin: s.margin,
+    header: context {
+      set text(size: 7pt, fill: luma(90))
+      grid(columns: (1fr, auto),
+        smallcaps(section.title),
+        [#data.date_short · #counter(page).display()])
+      v(-0.6em)
+      line(length: 100%, stroke: 0.3pt + luma(140))
+    },
+    header-ascent: 25%,
+  )
+  set text(font: s.font, size: s.size)
+  set par(leading: s.leading, spacing: s.leading * 1.6)
+  for b in section.blocks { render-block(b) }
+  pagebreak(weak: true)
+}

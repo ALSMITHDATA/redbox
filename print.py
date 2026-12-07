@@ -1,0 +1,125 @@
+"""Build tomorrow's Red Box: collect sections, typeset A6 booklet, impose onto A4.
+
+    python print.py                     # build for tomorrow
+    python print.py --date 2026-12-25   # build for a given date
+    python print.py --only dummy        # build a single section
+    python print.py --open              # open the PDFs when done
+    python print.py --print             # send the A4 PDF to the printer
+"""
+
+import argparse
+import importlib
+import json
+import subprocess
+import sys
+import traceback
+from datetime import date, timedelta
+
+import config
+from sections import Context, Section, heading, para
+
+BOOKLET = "booklet.pdf"
+PRINT = "print-a4.pdf"
+
+
+def parse_args():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--date", type=date.fromisoformat,
+                    default=date.today() + timedelta(days=config.DAYS_AHEAD))
+    ap.add_argument("--only", help="build only this section module")
+    ap.add_argument("--open", action="store_true", help="open PDFs when done")
+    ap.add_argument("--print", action="store_true", help="send to printer")
+    return ap.parse_args()
+
+
+def build_sections(ctx, only=None):
+    """Run each enabled section module. A failing module yields a placeholder page."""
+    out = []
+    for entry in config.SECTIONS:
+        name = entry["module"]
+        if only and name != only:
+            continue
+        if not only and not entry.get("enabled", True):
+            continue
+        try:
+            result = importlib.import_module(f"sections.{name}").build(ctx)
+            out.extend(result if isinstance(result, list) else [result])
+        except Exception:
+            traceback.print_exc()
+            out.append(Section(title=name, blocks=[
+                heading(f"{name}: unavailable"),
+                para("This section failed to build; see the console log."),
+            ]))
+    return out
+
+
+def typst(*args):
+    cmd = ["typst", *args]
+    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout
+
+
+def rel(path):
+    """Path as Typst sees it: absolute from the project root."""
+    return "/" + str(path.relative_to(config.ROOT))
+
+
+def render(ctx, sections):
+    data = {
+        "date_long": ctx.date.strftime("%A %-d %B %Y"),
+        "date_short": ctx.date.strftime("%a %-d %b"),
+        "page": config.PAGE,
+        "styles": config.STYLES,
+        "sections": [s.to_dict() for s in sections],
+    }
+    content = ctx.build_dir / "content.json"
+    content.write_text(json.dumps(data, ensure_ascii=False, indent=1))
+
+    root = str(config.ROOT)
+    template = str(config.TEMPLATES_DIR / "booklet.typ")
+    booklet = ctx.build_dir / BOOKLET
+    inputs = ["--root", root, "--input", f"data={rel(content)}"]
+    typst("compile", *inputs, template, str(booklet))
+
+    pages = json.loads(typst("query", *inputs, template, "<pagecount>",
+                             "--field", "value", "--one"))
+
+    a4 = ctx.build_dir / PRINT
+    typst("compile", "--root", root,
+          "--input", f"src={rel(booklet)}",
+          "--input", f"pages={pages}",
+          "--input", f"sheet={json.dumps(config.SHEET)}",
+          str(config.TEMPLATES_DIR / "impose.typ"), str(a4))
+    return booklet, a4, pages
+
+
+def main():
+    args = parse_args()
+    build_dir = config.BUILD_DIR / args.date.isoformat()
+    build_dir.mkdir(parents=True, exist_ok=True)
+    ctx = Context(date=args.date, config=config, build_dir=build_dir)
+
+    sections = build_sections(ctx, args.only)
+    if not sections:
+        sys.exit(f"No sections to build (--only {args.only!r} not in config.SECTIONS?)")
+
+    try:
+        booklet, a4, pages = render(ctx, sections)
+    except subprocess.CalledProcessError as e:
+        sys.exit(f"Typst failed:\n{e.stderr}")
+
+    per_sheet = 2 * config.SHEET["cols"] * config.SHEET["rows"]
+    sheets = -(-pages // per_sheet)
+    print(f"{ctx.date:%a %d %b %Y}: {len(sections)} sections, "
+          f"{pages} pages, {sheets} A4 sheets")
+    print(f"  {booklet}\n  {a4}")
+
+    if args.open:
+        subprocess.run(["open", booklet, a4])
+    if args.print:
+        cmd = ["lp", *(["-d", config.PRINTER] if config.PRINTER else []),
+               *config.PRINT_OPTIONS, str(a4)]
+        subprocess.run(cmd, check=True)
+
+
+if __name__ == "__main__":
+    main()

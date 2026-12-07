@@ -1,0 +1,50 @@
+"""Red Box configuration: settings only, no logic.
+
+Secrets (API keys) belong in a git-ignored .env file, read here via os.environ.
+"""
+
+from pathlib import Path
+
+# --- Paths -------------------------------------------------------------------
+ROOT = Path(__file__).parent
+CURRICULUM_DIR = ROOT / "curriculum"   # markdown/csv learning plans (source of most content)
+TEMPLATES_DIR = ROOT / "templates"
+BUILD_DIR = ROOT / "build"             # generated output, git-ignored
+
+# --- Date --------------------------------------------------------------------
+# Brief is printed in the evening for the following day.
+DAYS_AHEAD = 1
+
+# --- Sections ----------------------------------------------------------------
+# Ordered as they appear in the booklet. `module` is a file in sections/.
+SECTIONS = [
+    {"module": "dummy", "enabled": True},
+]
+
+# --- Page geometry & typography (all lengths in mm, sizes in pt) ----------------
+PAGE = {
+    "width": 105,             # A6
+    "height": 148,
+    "margin_top": 16,         # clip + running header
+    "margin_bottom": 8,
+    "margin_side": 9,
+    "font": "Libertinus Serif",  # bundled with Typst
+    "font_size": 9,
+    "leading": 0.5,           # space between lines, in em
+}
+
+# Page styles a section can request; each overrides PAGE values.
+STYLES = {
+    "standard": {},
+    "reading": {"font_size": 8, "margin_right": 28},   # wide right margin for notes
+}
+
+# --- Printing ----------------------------------------------------------------
+SHEET = {
+    "width": 210,             # A4
+    "height": 297,
+    "cols": 2,
+    "rows": 2,
+}
+PRINTER = None                # CUPS printer name; None = system default
+PRINT_OPTIONS = ["-o", "sides=two-sided-long-edge"]
