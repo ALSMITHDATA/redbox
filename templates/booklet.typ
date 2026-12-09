@@ -35,6 +35,10 @@
       block(above: 0pt, below: 0pt, height: 6mm, width: 100%,
         align(bottom, line(length: 100%, stroke: 0.3pt + luma(160))))
     }
+  } else if b.type == "rows" {
+    block(above: 0.6em, below: 0.6em, grid(
+      columns: (auto, 1fr), column-gutter: 1em, row-gutter: 0.7em,
+      ..b.rows.flatten().map(c => par(justify: false, c))))
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }

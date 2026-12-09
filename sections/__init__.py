@@ -8,6 +8,7 @@ Block types (dicts):
     {"type": "para", "text": str}
     {"type": "verse", "lines": [str, ...]}
     {"type": "writing", "lines": int}        # ruled space for handwriting
+    {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
     {"type": "pagebreak"}
 """
 
@@ -38,3 +39,4 @@ def para(text): return {"type": "para", "text": text}
 def verse(lines): return {"type": "verse", "lines": list(lines)}
 def writing(lines): return {"type": "writing", "lines": lines}
 def pagebreak(): return {"type": "pagebreak"}
+def rows(pairs): return {"type": "rows", "rows": [list(p) for p in pairs]}
