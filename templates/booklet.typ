@@ -68,10 +68,10 @@
     width: s.width, height: s.height, margin: s.margin,
     header: context {
       set text(size: 7pt, fill: luma(90))
-      grid(columns: (1fr, auto, 1fr),
+      grid(columns: (auto, 1fr, auto), column-gutter: 1em,
         data.date_short,
-        smallcaps(section.title),
-        align(right, counter(page).display()))
+        align(center, smallcaps(section.title)),
+        counter(page).display())
       v(-0.6em)
       line(length: 100%, stroke: 0.3pt + luma(140))
     },
