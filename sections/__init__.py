@@ -9,6 +9,7 @@ Block types (dicts):
     {"type": "verse", "lines": [str, ...]}
     {"type": "writing", "lines": int}        # ruled space for handwriting
     {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
+    {"type": "table", "header": [str, ...], "rows": [[str, ...], ...], "align": [str, ...]}
     {"type": "pagebreak"}
 """
 
@@ -40,3 +41,8 @@ def verse(lines): return {"type": "verse", "lines": list(lines)}
 def writing(lines): return {"type": "writing", "lines": lines}
 def pagebreak(): return {"type": "pagebreak"}
 def rows(pairs): return {"type": "rows", "rows": [list(p) for p in pairs]}
+
+
+def table(header, body, align=None):
+    return {"type": "table", "header": list(header), "rows": [list(r) for r in body],
+            "align": align or ["left"] * len(header)}

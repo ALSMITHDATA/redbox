@@ -39,6 +39,15 @@
     block(above: 0.6em, below: 0.6em, grid(
       columns: (auto, 1fr), column-gutter: 1em, row-gutter: 0.7em,
       ..b.rows.flatten().map(c => par(justify: false, c))))
+  } else if b.type == "table" {
+    block(above: 0.8em, below: 0.8em, table(
+      columns: b.header.len(),
+      align: b.align.map(a => if a == "right" { right } else if a == "center" { center } else { left }),
+      stroke: (x, y) => if y == 0 { (bottom: 0.4pt + luma(120)) } else { none },
+      inset: (x: 0.35em, y: 0.3em),
+      ..b.header.map(c => text(size: 0.85em, fill: luma(80), c)),
+      ..b.rows.flatten(),
+    ))
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }

@@ -18,9 +18,18 @@ DAYS_AHEAD = 1
 # --- Sections ----------------------------------------------------------------
 # Ordered as they appear in the booklet. `module` is a file in sections/.
 SECTIONS = [
+    {"module": "weather", "enabled": True},
     {"module": "agenda", "enabled": True},
     {"module": "dummy", "enabled": True},
 ]
+
+WEATHER = {
+    "place": "Maidstone",
+    "lat": 51.2704,
+    "lon": 0.5227,
+    "model": "ukmo_seamless",          # Met Office UK model via Open-Meteo
+    "hours": [7, 10, 13, 16, 19, 22],  # hourly rows shown
+}
 
 # Calendar names as shown in Calendar.app.
 CALENDAR = {
