@@ -67,7 +67,17 @@ python print.py --print             # send the A4 PDF to the default printer
 The first run needs calendar access: run it from Terminal.app and accept the macOS prompt.
 (Processes started inside VS Code's extension host can't show that prompt.)
 
-Outputs: `booklet.pdf` (A6, for screen) and `print-a4.pdf` (imposed, for printing).
+Outputs in `build/<date>/`: `booklet.pdf` (A6, for screen), `print-a4.pdf` (imposed, for a duplex printer),
+and `fronts.pdf` / `backs.pdf` for manual duplex.
+
+### Nightly print (manual duplex)
+
+1. Print `fronts.pdf`. Sheets come out face down.
+2. Turn the whole stack over sideways (like turning a book page; not end over end), keeping its order.
+3. Load it back in the tray as tested: printed side up, page tops feeding in first.
+4. Print `backs.pdf` (already in reverse order, so no Odd/Even or Reverse settings).
+5. Guillotine across and down the middle at the tick marks; stack the piles top-left, top-right,
+   bottom-left, bottom-right; clip at the top.
 
 ## Architecture
 
