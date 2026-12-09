@@ -38,6 +38,18 @@ The long reading and the bedtime story can each come from a digital or a physica
 
 ## Curriculum
 
+The long reading follows `curriculum/Reading/reading_list.csv`, in order:
+
+| column | |
+|---|---|
+| `author`, `work` | identify the book |
+| `source_type` | `pdf` (typeset into the booklet, ~10k words a day) or `physical` (page range + 4 ruled note pages); blank = physical |
+| `file` | optional PDF file name; if blank, matched from the work title |
+| `pages` | total pages of a physical book, so its end is known |
+
+PDF layout settings (start/end page, columns, header margins) go in `curriculum/Reading/pdf_settings.toml`.
+Progress is kept by the app in `data/reading/progress.json` (one entry per date); the CSV is never written to.
+
 Most non-live content (readings, drills, exercises) will come from markdown and CSV files in `curriculum/` that set out the year's learning goals.
 
 ## Usage
@@ -55,7 +67,17 @@ python print.py --print             # send the A4 PDF to the default printer
 The first run needs calendar access: run it from Terminal.app and accept the macOS prompt.
 (Processes started inside VS Code's extension host can't show that prompt.)
 
-Outputs: `booklet.pdf` (A6, for screen) and `print-a4.pdf` (imposed, for printing).
+Outputs in `build/<date>/`: `booklet.pdf` (A6, for screen), `print-a4.pdf` (imposed, for a duplex printer),
+and `fronts.pdf` / `backs.pdf` for manual duplex.
+
+### Nightly print (manual duplex)
+
+1. Print `fronts.pdf`. Sheets come out face down.
+2. Turn the whole stack over sideways (like turning a book page; not end over end), keeping its order.
+3. Load it back in the tray as tested: printed side up, page tops feeding in first.
+4. Print `backs.pdf` (already in reverse order, so no Odd/Even or Reverse settings).
+5. Guillotine across and down the middle at the tick marks; stack the piles top-left, top-right,
+   bottom-left, bottom-right; clip at the top.
 
 ## Architecture
 

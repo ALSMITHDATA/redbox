@@ -41,16 +41,15 @@ NOTES = {
     "archive_dir": DATA_DIR / "notes_archive",
 }
 
-# The day's long reading. ~40 book pages at ~250 words a page.
+# The day's long reading, from the reading list. PDFs: ~40 book pages at
+# ~250 words a page. Physical books: a page range plus blank pages for notes.
 READING = {
-    "file": CURRICULUM_DIR / "Reading" / "Adam Smith - Wealth of Nations.pdf",
-    "title": "The Wealth of Nations",
-    "author": "Adam Smith",
+    "list": CURRICULUM_DIR / "Reading" / "reading_list.csv",
+    "pdf_settings": CURRICULUM_DIR / "Reading" / "pdf_settings.toml",
     "words": 10_000,
-    "state_dir": DATA_DIR / "reading",          # progress per book
-    # PDF layout: first page of the text proper, columns per page, and points
-    # to ignore at the top/bottom (running header, page numbers).
-    "pdf": {"start_page": 8, "columns": 2, "skip_top": 25, "skip_bottom": 25},
+    "physical_pages": 40,
+    "notes_pages": 4,
+    "progress": DATA_DIR / "reading" / "progress.json",
 }
 
 # Calendar names as shown in Calendar.app.

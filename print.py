@@ -15,6 +15,8 @@ import sys
 import traceback
 from datetime import date, timedelta
 
+import pymupdf
+
 import config
 from sections import Context, Section, heading, para
 
@@ -120,7 +122,18 @@ def render(ctx, sections):
           "--input", f"pages={pages}",
           "--input", f"sheet={json.dumps(config.SHEET)}",
           str(config.TEMPLATES_DIR / "impose.typ"), str(a4))
+    split_for_manual_duplex(a4)
     return booklet, a4, pages
+
+
+def split_for_manual_duplex(a4):
+    """fronts.pdf = odd A4 pages; backs.pdf = even pages in reverse order, so
+    the flipped stack of fronts feeds back in last-sheet-first."""
+    for name, reverse, first in (("fronts.pdf", False, 0), ("backs.pdf", True, 1)):
+        doc = pymupdf.open(a4)
+        sel = list(range(first, doc.page_count, 2))
+        doc.select(sel[::-1] if reverse else sel)
+        doc.save(a4.with_name(name))
 
 
 def main():
@@ -144,7 +157,7 @@ def main():
     sheets = -(-pages // per_sheet)
     print(f"{ctx.date:%a %d %b %Y}: {len(sections)} sections, "
           f"{pages} pages, {sheets} A4 sheets")
-    print(f"  {booklet}\n  {a4}")
+    print(f"  {booklet}\n  {a4}\n  manual duplex: fronts.pdf, then flip and backs.pdf")
 
     if args.open:
         subprocess.run(["open", booklet, a4])

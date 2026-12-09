@@ -50,6 +50,12 @@
       ..b.header.map(c => text(size: 0.85em, fill: luma(80), c)),
       ..b.rows.flatten(),
     ))
+  } else if b.type == "notepages" {
+    let ruled = block(width: 100%, height: 1fr, above: 0.8em,
+      fill: tiling(size: (10mm, 6mm),
+        place(bottom, line(length: 10mm, stroke: 0.3pt + luma(170)))))
+    ruled
+    for _ in range(b.pages - 1) { pagebreak(); ruled }
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }

@@ -1,0 +1,20 @@
+# Layout settings for each PDF on the reading list, keyed by file name.
+# All optional; PDF page numbers are 1-based and inclusive.
+#   start_page / end_page  first and last page of the text proper
+#   skip_pages             pages to leave out (e.g. a contents list)
+#   columns                text columns per page
+#   skip_top / skip_bottom points to ignore at the top/bottom (running heads, page numbers)
+
+["Adam Smith - Wealth of Nations.pdf"]
+start_page = 8
+columns = 2
+skip_top = 25
+skip_bottom = 25
+
+["Principles-of-Political-Economy-and-Taxation-1817.pdf"]
+start_page = 69        # Preface; skips Sraffa's editorial introduction
+end_page = 493         # before the index
+skip_pages = [73, 74]  # contents
+columns = 1
+skip_top = 60
+skip_bottom = 20
