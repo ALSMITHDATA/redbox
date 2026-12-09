@@ -43,13 +43,29 @@ def build_sections(ctx, only=None):
             continue
         try:
             result = importlib.import_module(f"sections.{name}").build(ctx)
-            out.extend(result if isinstance(result, list) else [result])
+            result = result if isinstance(result, list) else [result]
         except Exception:
             traceback.print_exc()
-            out.append(Section(title=name, blocks=[
-                heading(f"{name}: unavailable"),
-                para("This section failed to build; see the console log."),
-            ]))
+            result = [Section(title=name, blocks=[
+                para(f"{name}: this section failed to build; see the console log."),
+            ])]
+        out.extend((entry.get("group"), s) for s in result)
+    return group_sections(out)
+
+
+def group_sections(tagged):
+    """Merge consecutive sections sharing a config `group` into one run of pages:
+    the group name heads the pages, each section's title becomes a subheading."""
+    out = []
+    prev = None
+    for group, s in tagged:
+        if group is None:
+            out.append(s)
+        else:
+            if group != prev:
+                out.append(Section(title=group, style=s.style))
+            out[-1].blocks += [heading(s.title), *s.blocks]
+        prev = group
     return out
 
 

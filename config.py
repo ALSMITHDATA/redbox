@@ -17,9 +17,11 @@ DAYS_AHEAD = 1
 
 # --- Sections ----------------------------------------------------------------
 # Ordered as they appear in the booklet. `module` is a file in sections/.
+# Consecutive sections with the same `group` share pages under that heading;
+# sections without a group start on a fresh page.
 SECTIONS = [
-    {"module": "weather", "enabled": True},
-    {"module": "agenda", "enabled": True},
+    {"module": "weather", "enabled": True, "group": "Today"},
+    {"module": "agenda", "enabled": True, "group": "Today"},
     {"module": "dummy", "enabled": True},
 ]
 
