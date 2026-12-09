@@ -24,6 +24,7 @@ SECTIONS = [
     {"module": "weather", "enabled": True, "group": "Today"},
     {"module": "agenda", "enabled": True, "group": "Today"},
     {"module": "notes", "enabled": True, "group": "Today"},
+    {"module": "latin", "enabled": True},
     {"module": "reading", "enabled": True},
 ]
 
@@ -50,6 +51,15 @@ READING = {
     "physical_pages": 40,
     "notes_pages": 4,
     "progress": DATA_DIR / "reading" / "progress.json",
+}
+
+# Latin drills: one new prompt a night, in order, plus reviews of earlier
+# prompts at fixed expanding intervals (days after first seen), then retired.
+# Each prompt gets one page with ruled lines for the answer.
+LATIN = {
+    "file": CURRICULUM_DIR / "Latin" / "prompts.md",
+    "intervals": [1, 3, 7, 16, 35, 80],
+    "progress": DATA_DIR / "latin" / "progress.json",
 }
 
 # Calendar names as shown in Calendar.app.
