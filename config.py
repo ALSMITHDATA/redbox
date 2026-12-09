@@ -35,7 +35,11 @@ WEATHER = {
     "hours": [7, 10, 13, 16, 19, 22],  # hourly rows shown
 }
 
-NOTES = {"file": DATA_DIR / "notes.md"}
+# Notes last one day: after each build they move to archive_dir/<date>.md.
+NOTES = {
+    "file": DATA_DIR / "notes.md",
+    "archive_dir": DATA_DIR / "notes_archive",
+}
 
 # Calendar names as shown in Calendar.app.
 CALENDAR = {

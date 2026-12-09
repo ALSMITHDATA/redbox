@@ -3,6 +3,9 @@
 Each module in this package exposes `build(ctx) -> Section | list[Section]`. A Section is
 plain data; the Typst template decides how it looks.
 
+Optional `finalize(ctx)`: called after a successful render, to advance or
+clear the module's own state (e.g. notes are archived and emptied).
+
 Block types (dicts):
     {"type": "heading", "text": str}
     {"type": "para", "text": str}

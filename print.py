@@ -33,8 +33,10 @@ def parse_args():
 
 
 def build_sections(ctx, only=None):
-    """Run each enabled section module. A failing module yields a placeholder page."""
-    out = []
+    """Run each enabled section module. A failing module yields a placeholder page.
+
+    Returns (sections, modules that built successfully)."""
+    out, built = [], []
     for entry in config.SECTIONS:
         name = entry["module"]
         if only and name != only:
@@ -42,15 +44,28 @@ def build_sections(ctx, only=None):
         if not only and not entry.get("enabled", True):
             continue
         try:
-            result = importlib.import_module(f"sections.{name}").build(ctx)
+            module = importlib.import_module(f"sections.{name}")
+            result = module.build(ctx)
             result = result if isinstance(result, list) else [result]
+            built.append(module)
         except Exception:
             traceback.print_exc()
             result = [Section(title=name, blocks=[
                 para(f"{name}: this section failed to build; see the console log."),
             ])]
         out.extend((entry.get("group"), s) for s in result)
-    return group_sections(out)
+    return group_sections(out), built
+
+
+def finalize(ctx, modules):
+    """After a successful render, let modules update their state (optional
+    `finalize(ctx)` hook, e.g. notes are archived and cleared)."""
+    for module in modules:
+        if hasattr(module, "finalize"):
+            try:
+                module.finalize(ctx)
+            except Exception:
+                traceback.print_exc()
 
 
 def group_sections(tagged):
@@ -114,14 +129,16 @@ def main():
     build_dir.mkdir(parents=True, exist_ok=True)
     ctx = Context(date=args.date, config=config, build_dir=build_dir)
 
-    sections = build_sections(ctx, args.only)
+    sections, built = build_sections(ctx, args.only)
     if not sections:
-        sys.exit(f"No sections to build (--only {args.only!r} not in config.SECTIONS?)")
+        sys.exit("Nothing to print: no enabled sections produced content"
+                 + (f" (--only {args.only!r})" if args.only else "") + ".")
 
     try:
         booklet, a4, pages = render(ctx, sections)
     except subprocess.CalledProcessError as e:
         sys.exit(f"Typst failed:\n{e.stderr}")
+    finalize(ctx, built)
 
     per_sheet = 2 * config.SHEET["cols"] * config.SHEET["rows"]
     sheets = -(-pages // per_sheet)
