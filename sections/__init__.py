@@ -3,12 +3,17 @@
 Each module in this package exposes `build(ctx) -> Section | list[Section]`. A Section is
 plain data; the Typst template decides how it looks.
 
+Optional `finalize(ctx)`: called after a successful render, to advance or
+clear the module's own state (e.g. notes are archived and emptied).
+
 Block types (dicts):
     {"type": "heading", "text": str}
     {"type": "para", "text": str}
     {"type": "verse", "lines": [str, ...]}
+    {"type": "bullets", "items": [str, ...]}
     {"type": "writing", "lines": int}        # ruled space for handwriting
     {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
+    {"type": "table", "header": [str, ...], "rows": [[str, ...], ...], "align": [str, ...]}
     {"type": "pagebreak"}
 """
 
@@ -37,6 +42,12 @@ class Section:
 def heading(text): return {"type": "heading", "text": text}
 def para(text): return {"type": "para", "text": text}
 def verse(lines): return {"type": "verse", "lines": list(lines)}
+def bullets(items): return {"type": "bullets", "items": list(items)}
 def writing(lines): return {"type": "writing", "lines": lines}
 def pagebreak(): return {"type": "pagebreak"}
 def rows(pairs): return {"type": "rows", "rows": [list(p) for p in pairs]}
+
+
+def table(header, body, align=None):
+    return {"type": "table", "header": list(header), "rows": [list(r) for r in body],
+            "align": align or ["left"] * len(header)}

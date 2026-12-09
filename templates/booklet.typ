@@ -30,6 +30,8 @@
   } else if b.type == "verse" {
     block(inset: (left: 1em), above: 0.8em, below: 0.8em,
       b.lines.map(l => par(first-line-indent: 0pt, l)).join())
+  } else if b.type == "bullets" {
+    list(spacing: 0.6em, ..b.items.map(i => par(justify: false, i)))
   } else if b.type == "writing" {
     for _ in range(b.lines) {
       block(above: 0pt, below: 0pt, height: 6mm, width: 100%,
@@ -39,6 +41,15 @@
     block(above: 0.6em, below: 0.6em, grid(
       columns: (auto, 1fr), column-gutter: 1em, row-gutter: 0.7em,
       ..b.rows.flatten().map(c => par(justify: false, c))))
+  } else if b.type == "table" {
+    block(above: 0.8em, below: 0.8em, table(
+      columns: b.header.len(),
+      align: b.align.map(a => if a == "right" { right } else if a == "center" { center } else { left }),
+      stroke: (x, y) => if y == 0 { (bottom: 0.4pt + luma(120)) } else { none },
+      inset: (x: 0.35em, y: 0.3em),
+      ..b.header.map(c => text(size: 0.85em, fill: luma(80), c)),
+      ..b.rows.flatten(),
+    ))
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }
