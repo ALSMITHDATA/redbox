@@ -48,7 +48,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 source .venv/bin/activate
 python print.py                     # build tomorrow's brief into build/<date>/
 python print.py --date 2026-12-25 --open
-python print.py --only dummy        # one section only
+python print.py --only weather      # one section only
 python print.py --print             # send the A4 PDF to the default printer
 ```
 

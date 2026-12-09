@@ -24,7 +24,7 @@ SECTIONS = [
     {"module": "weather", "enabled": True, "group": "Today"},
     {"module": "agenda", "enabled": True, "group": "Today"},
     {"module": "notes", "enabled": True, "group": "Today"},
-    {"module": "dummy", "enabled": True},
+    {"module": "reading", "enabled": True},
 ]
 
 WEATHER = {
@@ -39,6 +39,18 @@ WEATHER = {
 NOTES = {
     "file": DATA_DIR / "notes.md",
     "archive_dir": DATA_DIR / "notes_archive",
+}
+
+# The day's long reading. ~40 book pages at ~250 words a page.
+READING = {
+    "file": CURRICULUM_DIR / "Reading" / "Adam Smith - Wealth of Nations.pdf",
+    "title": "The Wealth of Nations",
+    "author": "Adam Smith",
+    "words": 10_000,
+    "state": DATA_DIR / "reading_state.json",
+    # PDF layout: first page of the text proper, columns per page, and points
+    # to ignore at the top/bottom (running header, page numbers).
+    "pdf": {"start_page": 8, "columns": 2, "skip_top": 25, "skip_bottom": 25},
 }
 
 # Calendar names as shown in Calendar.app.

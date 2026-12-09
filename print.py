@@ -2,7 +2,7 @@
 
     python print.py                     # build for tomorrow
     python print.py --date 2026-12-25   # build for a given date
-    python print.py --only dummy        # build a single section
+    python print.py --only weather      # build a single section
     python print.py --open              # open the PDFs when done
     python print.py --print             # send the A4 PDF to the printer
 """
