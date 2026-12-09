@@ -30,6 +30,8 @@
   } else if b.type == "verse" {
     block(inset: (left: 1em), above: 0.8em, below: 0.8em,
       b.lines.map(l => par(first-line-indent: 0pt, l)).join())
+  } else if b.type == "bullets" {
+    list(spacing: 0.6em, ..b.items.map(i => par(justify: false, i)))
   } else if b.type == "writing" {
     for _ in range(b.lines) {
       block(above: 0pt, below: 0pt, height: 6mm, width: 100%,

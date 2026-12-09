@@ -7,6 +7,7 @@ from pathlib import Path
 
 # --- Paths -------------------------------------------------------------------
 ROOT = Path(__file__).parent
+DATA_DIR = ROOT / "data"              # personal working files (notes, ...)
 CURRICULUM_DIR = ROOT / "curriculum"   # markdown/csv learning plans (source of most content)
 TEMPLATES_DIR = ROOT / "templates"
 BUILD_DIR = ROOT / "build"             # generated output, git-ignored
@@ -22,6 +23,7 @@ DAYS_AHEAD = 1
 SECTIONS = [
     {"module": "weather", "enabled": True, "group": "Today"},
     {"module": "agenda", "enabled": True, "group": "Today"},
+    {"module": "notes", "enabled": True, "group": "Today"},
     {"module": "dummy", "enabled": True},
 ]
 
@@ -32,6 +34,8 @@ WEATHER = {
     "model": "ukmo_seamless",          # Met Office UK model via Open-Meteo
     "hours": [7, 10, 13, 16, 19, 22],  # hourly rows shown
 }
+
+NOTES = {"file": DATA_DIR / "notes.md"}
 
 # Calendar names as shown in Calendar.app.
 CALENDAR = {
