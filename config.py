@@ -18,8 +18,15 @@ DAYS_AHEAD = 1
 # --- Sections ----------------------------------------------------------------
 # Ordered as they appear in the booklet. `module` is a file in sections/.
 SECTIONS = [
+    {"module": "agenda", "enabled": True},
     {"module": "dummy", "enabled": True},
 ]
+
+# Calendar names as shown in Calendar.app.
+CALENDAR = {
+    "include": None,                                   # None = all calendars
+    "exclude": ["Birthdays", "Siri Suggestions", "Scheduled Reminders"],
+}
 
 # --- Page geometry & typography (all lengths in mm, sizes in pt) ----------------
 PAGE = {

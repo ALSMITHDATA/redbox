@@ -44,16 +44,29 @@ Most non-live content (readings, drills, exercises) will come from markdown and 
 
 ```
 brew install typst
-python3 print.py                     # build tomorrow's brief into build/<date>/
-python3 print.py --date 2026-12-25 --open
-python3 print.py --only dummy        # one section only
-python3 print.py --print             # send the A4 PDF to the default printer
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+source .venv/bin/activate
+python print.py                     # build tomorrow's brief into build/<date>/
+python print.py --date 2026-12-25 --open
+python print.py --only dummy        # one section only
+python print.py --print             # send the A4 PDF to the default printer
 ```
+
+The first run needs calendar access: run it from Terminal.app and accept the macOS prompt.
+(Processes started inside VS Code's extension host can't show that prompt.)
 
 Outputs: `booklet.pdf` (A6, for screen) and `print-a4.pdf` (imposed, for printing).
 
 ## Architecture
 
-1. **Collectors:** one module per section that fetches or selects content and writes it in a standard structured form.
+```
+config.py      settings only
+print.py       orchestrator
+sections/      one file per booklet section, each owning its data source (created as needed)
+templates/     Typst: booklet.typ (A6), impose.typ (A4)
+curriculum/    markdown/csv learning plans
+```
+
+1. **Sections:** one module per section that fetches its own data and returns it in a standard structured form.
 2. **Typesetting:** Typst templates render the A6 booklet PDF.
 3. **Imposition:** `templates/impose.typ` lays the A6 pages onto A4 sheets in cut-and-stack order, producing the print PDF.

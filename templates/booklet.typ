@@ -35,6 +35,10 @@
       block(above: 0pt, below: 0pt, height: 6mm, width: 100%,
         align(bottom, line(length: 100%, stroke: 0.3pt + luma(160))))
     }
+  } else if b.type == "rows" {
+    block(above: 0.6em, below: 0.6em, grid(
+      columns: (auto, 1fr), column-gutter: 1em, row-gutter: 0.7em,
+      ..b.rows.flatten().map(c => par(justify: false, c))))
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }
@@ -53,9 +57,10 @@
     width: s.width, height: s.height, margin: s.margin,
     header: context {
       set text(size: 7pt, fill: luma(90))
-      grid(columns: (1fr, auto),
+      grid(columns: (1fr, auto, 1fr),
+        data.date_short,
         smallcaps(section.title),
-        [#data.date_short · #counter(page).display()])
+        align(right, counter(page).display()))
       v(-0.6em)
       line(length: 100%, stroke: 0.3pt + luma(140))
     },
