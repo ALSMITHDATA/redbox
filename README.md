@@ -38,6 +38,18 @@ The long reading and the bedtime story can each come from a digital or a physica
 
 ## Curriculum
 
+The long reading follows `curriculum/Reading/reading_list.csv`, in order:
+
+| column | |
+|---|---|
+| `author`, `work` | identify the book |
+| `source_type` | `pdf` (typeset into the booklet, ~10k words a day) or `physical` (page range + 4 ruled note pages); blank = physical |
+| `file` | optional PDF file name; if blank, matched from the work title |
+| `pages` | total pages of a physical book, so its end is known |
+
+PDF layout settings (start/end page, columns, header margins) go in `curriculum/Reading/pdf_settings.toml`.
+Progress is kept by the app in `data/reading/progress.json` (one entry per date); the CSV is never written to.
+
 Most non-live content (readings, drills, exercises) will come from markdown and CSV files in `curriculum/` that set out the year's learning goals.
 
 ## Usage

@@ -12,6 +12,7 @@ Block types (dicts):
     {"type": "verse", "lines": [str, ...]}
     {"type": "bullets", "items": [str, ...]}
     {"type": "writing", "lines": int}        # ruled space for handwriting
+    {"type": "notepages", "pages": int}      # whole ruled pages: fills the current one, then n-1 more
     {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
     {"type": "table", "header": [str, ...], "rows": [[str, ...], ...], "align": [str, ...]}
     {"type": "pagebreak"}
@@ -44,6 +45,7 @@ def para(text): return {"type": "para", "text": text}
 def verse(lines): return {"type": "verse", "lines": list(lines)}
 def bullets(items): return {"type": "bullets", "items": list(items)}
 def writing(lines): return {"type": "writing", "lines": lines}
+def notepages(pages): return {"type": "notepages", "pages": pages}
 def pagebreak(): return {"type": "pagebreak"}
 def rows(pairs): return {"type": "rows", "rows": [list(p) for p in pairs]}
 

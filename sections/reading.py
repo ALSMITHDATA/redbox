@@ -14,24 +14,35 @@ thresholds are relative to the book's body text size (its most common size):
   is rejoined
 The parsed book is cached in build/cache/.
 
-The daily chunk always ends at a paragraph boundary (so never mid-sentence),
-choosing the boundary nearest the word target, and never ends on a heading.
+What to read comes from the reading list (config.READING["list"]), a CSV in
+reading order with columns author, work, source_type (pdf | physical) and
+optional file (PDF name; matched from the title if blank) and pages (total
+pages of a physical book). Per-PDF layout settings live in pdf_settings.toml.
 
-Progress lives in config.READING["state_dir"]/<pdf name>.json: a record of
-which paragraphs each date received. Rebuilding a date gives the same text; a new date continues
-from the latest earlier date. finalize() records the date after a successful
-build.
+- pdf: ~config.READING["words"] words, ending at the paragraph boundary
+  nearest the target (never mid-sentence, never on a heading). A short
+  remainder at the end of a book is folded into the last day.
+- physical: a header naming the book and the day's page range
+  (config.READING["physical_pages"]), then blank ruled pages for notes.
+
+Progress is app-owned, in config.READING["progress"]: for each date, which
+book and range it got. Rebuilding a date gives the same reading; a new date
+continues from the latest earlier one, moving to the next unfinished book on
+the list when a book ends. finalize() records the date after a successful build.
 """
 
 import hashlib
+import csv
 import json
 import re
+import sys
+import tomllib
 from collections import Counter
 from datetime import date
 
 import pymupdf
 
-from . import Section, heading, para
+from . import Section, heading, notepages, para
 
 EXTRACT_VERSION = 5    # bump to invalidate cached extractions
 
@@ -193,9 +204,7 @@ def extract(pdf_path, start_page=1, end_page=None, skip_pages=(), columns=1,
     return [it for it in items if re.search(r"\w", it["text"])]
 
 
-def load_book(cfg, cache_dir):
-    pdf = cfg["file"]
-    opts = cfg.get("pdf", {})
+def load_book(pdf, opts, cache_dir):
     key = hashlib.sha1(json.dumps([EXTRACT_VERSION, opts], sort_keys=True).encode()).hexdigest()[:8]
     cache = cache_dir / f"{pdf.stem}.{key}.json"
     if cache.exists() and cache.stat().st_mtime >= pdf.stat().st_mtime:
@@ -208,10 +217,68 @@ def load_book(cfg, cache_dir):
     return items
 
 
-# --- Chunking & state --------------------------------------------------------
+# --- Reading list -------------------------------------------------------------
+
+def _words(text):
+    return set(re.findall(r"[a-z]+", text.lower())) - {"the", "of", "and", "a", "an", "on", "in", "to"}
+
+
+def _find_pdf(cfg, book):
+    folder = cfg["list"].parent
+    if book["file"]:
+        path = folder / book["file"]
+        if not path.exists():
+            raise FileNotFoundError(f"Reading list names {book['file']!r}, not found in {folder}")
+        return path
+    want = _words(book["work"])
+    for path in sorted(folder.glob("*.pdf")):
+        if want and want <= _words(path.stem):
+            return path
+    raise FileNotFoundError(
+        f"No PDF in {folder} matches {book['work']!r}; add it, or name it in the 'file' column")
+
+
+def read_list(cfg):
+    """Books in reading order: dicts with key, author, work, source, file, pages."""
+    with open(cfg["list"], newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    books = []
+    for r in rows:
+        r = {(k or "").strip().lower(): (v or "").strip() for k, v in r.items()}
+        if not r.get("work"):
+            continue
+        pages = r.get("pages", "")
+        books.append({
+            "key": f"{r.get('author', '')} — {r['work']}",
+            "author": r.get("author", ""),
+            "work": r["work"],
+            # Blank source_type is treated as physical.
+            "source": "pdf" if r.get("source_type", "").lower() == "pdf" else "physical",
+            "file": r.get("file", ""),
+            "pages": int(pages) if pages.isdigit() else None,
+        })
+    return books
+
+
+def _pdf_settings(cfg, pdf):
+    path = cfg["pdf_settings"]
+    if not path.exists():
+        return {}
+    with open(path, "rb") as f:
+        return tomllib.load(f).get(pdf.name, {})
+
+
+def _pdf_items(ctx, book):
+    cfg = ctx.config.READING
+    pdf = _find_pdf(cfg, book)
+    return load_book(pdf, _pdf_settings(cfg, pdf), ctx.config.BUILD_DIR / "cache")
+
+
+# --- Progress & chunking --------------------------------------------------------
 
 def choose_chunk(items, start, target):
-    """[start, end) ending at the paragraph boundary nearest `target` words."""
+    """[start, end) ending at the paragraph boundary nearest `target` words.
+    If what would be left of the book is under a quarter of a day, take it all."""
     words, end = 0, start
     while end < len(items):
         w = items[end]["words"]
@@ -221,25 +288,49 @@ def choose_chunk(items, start, target):
         end += 1
     while end - 1 > start and items[end - 1]["type"] == "heading":
         end -= 1          # don't finish on a dangling heading
+    if sum(it["words"] for it in items[end:]) < target / 4:
+        end = len(items)
     return end
 
 
-def _state_path(cfg):
-    return cfg["state_dir"] / f"{cfg['file'].stem}.json"
-
-
-def _state(cfg):
-    path = _state_path(cfg)
+def _progress(cfg):
+    path = cfg["progress"]
     return json.loads(path.read_text()) if path.exists() else {"history": {}}
 
 
-def _range_for(cfg, items, day):
-    hist = _state(cfg)["history"]
-    if day.isoformat() in hist:
-        return tuple(hist[day.isoformat()])
-    earlier = [v for k, v in hist.items() if date.fromisoformat(k) < day]
-    start = max((e for _, e in earlier), default=0)
-    return start, choose_chunk(items, start, cfg["words"])
+def plan(ctx, books):
+    """The day's reading: dict with book, start, end, done (or None if the list is finished)."""
+    cfg = ctx.config.READING
+    hist = _progress(cfg)["history"]
+    day = ctx.date.isoformat()
+    by_key = {b["key"]: b for b in books}
+
+    if day in hist and hist[day]["book"] in by_key:
+        e = hist[day]
+        return {**e, "book": by_key[e["book"]]}
+
+    earlier = sorted((d, e) for d, e in hist.items() if d < day)
+    finished = {e["book"] for _, e in earlier if e.get("done")}
+    book, start = None, 0
+    if earlier:
+        last = earlier[-1][1]
+        if not last.get("done") and last["book"] in by_key:
+            book, start = by_key[last["book"]], last["end"]
+    if book is None:
+        book = next((b for b in books if b["key"] not in finished), None)
+        if book is None:
+            return None
+
+    if book["source"] == "pdf":
+        items = _pdf_items(ctx, book)
+        end = choose_chunk(items, start, cfg["words"])
+        done = end >= len(items)
+    else:
+        end = start + cfg["physical_pages"]
+        if book["pages"] and book["pages"] - end < cfg["physical_pages"] / 4:
+            end = book["pages"]
+        done = bool(book["pages"]) and end >= book["pages"]
+    return {"book": book, "start": start, "end": end, "done": done}
 
 
 def _context(items, start):
@@ -255,35 +346,71 @@ def _context(items, start):
     return " · ".join(heads)
 
 
+def _warn_next_pdf(cfg, books, book):
+    """Console warning if the next PDF on the list isn't in the folder yet."""
+    keys = [b["key"] for b in books]
+    for b in books[keys.index(book["key"]) + 1:]:
+        if b["source"] == "pdf":
+            try:
+                _find_pdf(cfg, b)
+            except FileNotFoundError as e:
+                print(f"reading: heads up, next PDF on the list: {e}", file=sys.stderr)
+            return
+
+
+def _next_title(books, book):
+    keys = [b["key"] for b in books]
+    i = keys.index(book["key"])
+    return f"{books[i + 1]['author']}, {books[i + 1]['work']}" if i + 1 < len(books) else None
+
+
 # --- Section -----------------------------------------------------------------
 
 def build(ctx):
     cfg = ctx.config.READING
-    items = load_book(cfg, ctx.config.BUILD_DIR / "cache")
-    start, end = _range_for(cfg, items, ctx.date)
-    if start >= len(items):
-        return Section(title="Reading", blocks=[para(f"{cfg['title']} is finished.")])
+    books = read_list(cfg)
+    p = plan(ctx, books)
+    if p is None:
+        return Section(title="Reading", blocks=[para("The reading list is finished.")])
+    ctx.reading_plan = p
+    book = p["book"]
+    _warn_next_pdf(cfg, books, book)
+    name = f"{book['author']}, {book['work']}"
+    after = []
+    if p["done"]:
+        nxt = _next_title(books, book)
+        after = [para(f"Finished. Next on the list: {nxt}." if nxt else "Finished: the last book on the list.")]
 
-    chunk = items[start:end]
+    if book["source"] == "physical":
+        total = f" of {book['pages']}" if book["pages"] else ""
+        blocks = [heading(name),
+                  para(f"Physical copy: pages {p['start'] + 1}–{p['end']}{total}."),
+                  *after,
+                  notepages(cfg["notes_pages"])]
+        if not book["pages"]:
+            blocks.insert(2, para("(Add this book's page count to the reading list so its end is known.)"))
+        return Section(title="Reading", blocks=blocks)
+
+    items = _pdf_items(ctx, book)
+    chunk = items[p["start"]:p["end"]]
     words = sum(it["words"] for it in chunk)
-    done = sum(it["words"] for it in items[:end]) / sum(it["words"] for it in items)
-    intro = f"{cfg['author']}, {cfg['title']}. {words:,} words; {done:.0%} through after today."
-    blocks = [para(intro)]
-    if chunk[0]["type"] != "heading" and (ctx_heads := _context(items, start)):
-        blocks.append(para(f"Continuing {ctx_heads}."))
+    through = sum(it["words"] for it in items[:p["end"]]) / sum(it["words"] for it in items)
+    blocks = [para(f"{name}. {words:,} words; {through:.0%} through after today.")]
+    if chunk and chunk[0]["type"] != "heading" and (heads := _context(items, p["start"])):
+        blocks.append(para(f"Continuing {heads}."))
     for it in chunk:
         blocks.append(heading(it["text"]) if it["type"] == "heading" else para(it["text"]))
-
-    ctx.reading_range = (start, end)
+    blocks += after
     return Section(title="Reading", style="reading", blocks=blocks)
 
 
 def finalize(ctx):
-    cfg = ctx.config.READING
-    if not hasattr(ctx, "reading_range"):
+    p = getattr(ctx, "reading_plan", None)
+    if p is None:
         return
-    state = _state(cfg)
-    state["history"][ctx.date.isoformat()] = list(ctx.reading_range)
-    path = _state_path(cfg)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(state, indent=1))
+    cfg = ctx.config.READING
+    state = _progress(cfg)
+    state["history"][ctx.date.isoformat()] = {
+        "book": p["book"]["key"], "start": p["start"], "end": p["end"], "done": p["done"]}
+    cfg["progress"].parent.mkdir(parents=True, exist_ok=True)
+    cfg["progress"].write_text(json.dumps(state, indent=1, ensure_ascii=False))
