@@ -47,7 +47,7 @@ READING = {
     "title": "The Wealth of Nations",
     "author": "Adam Smith",
     "words": 10_000,
-    "state": DATA_DIR / "reading_state.json",
+    "state_dir": DATA_DIR / "reading",          # progress per book
     # PDF layout: first page of the text proper, columns per page, and points
     # to ignore at the top/bottom (running header, page numbers).
     "pdf": {"start_page": 8, "columns": 2, "skip_top": 25, "skip_bottom": 25},

@@ -1,10 +1,15 @@
 """Reading: the day's ~40 book pages (config.READING["words"]) from a PDF.
 
-Extraction (PyMuPDF) rebuilds clean paragraphs from the PDF layout:
+Extraction (PyMuPDF) rebuilds clean paragraphs from the PDF layout. All size
+thresholds are relative to the book's body text size (its most common size):
 - multi-column pages are read column by column (columns split evenly by width)
-- running headers/footers are dropped by a top/bottom margin
-- fake-bold headings (the same text drawn several times, slightly offset)
-  are de-duplicated
+- running headers are dropped by a top/bottom margin (pt, per book)
+- footnotes (small text below the last line of body text) are dropped, along
+  with superscript note numbers and */† markers
+- headings are lines mostly larger than body text; fake-bold headings (the
+  same glyphs drawn several times, slightly offset) are de-duplicated;
+  small-caps fonts are upper-cased
+- drop caps are re-attached to their paragraph
 - new paragraphs are detected by first-line indent; end-of-line hyphenation
   is rejoined
 The parsed book is cached in build/cache/.
@@ -12,51 +17,77 @@ The parsed book is cached in build/cache/.
 The daily chunk always ends at a paragraph boundary (so never mid-sentence),
 choosing the boundary nearest the word target, and never ends on a heading.
 
-Progress lives in config.READING["state"]: a record of which paragraphs each
-date received. Rebuilding a date gives the same text; a new date continues
+Progress lives in config.READING["state_dir"]/<pdf name>.json: a record of
+which paragraphs each date received. Rebuilding a date gives the same text; a new date continues
 from the latest earlier date. finalize() records the date after a successful
 build.
 """
 
+import hashlib
 import json
+import re
+from collections import Counter
 from datetime import date
 
 import pymupdf
 
 from . import Section, heading, para
 
-HEADING_SIZE = 13      # lines mostly at or above this size are headings
-DROP_CAP_SIZE = 40     # single letters at or above this size are drop caps
+EXTRACT_VERSION = 5    # bump to invalidate cached extractions
+
+# Thresholds as multiples of the body text size.
+HEADING = 1.01         # lines mostly above this are headings
+FOOTNOTE = 0.85        # lines mostly at/below this, under the body text, are footnotes
+SUPERSCRIPT = 0.65     # characters below this are note markers: dropped
+DROP_CAP = 3.0         # single letters above this are drop caps
+
 INDENT = 4             # pt beyond the column's left edge that marks a new paragraph
-LINE_TOL = 2.5         # pt: characters whose baselines differ less share a line
+LINE_TOL = 4           # pt: characters whose baselines differ less share a line (raised note spaces included)
+
+STRUCTURE = ("BOOK ", "CHAPTER ", "PART ", "SECTION ", "INTRODUCTION", "CONCLUSION",
+             "APPENDIX", "PREFACE")
 
 
-def _page_lines(page, columns, skip_top, skip_bottom):
-    """Lines on a page in reading order: dicts with col, x, heading, text, dropcap."""
+def _body_size(doc, pages):
+    sizes = Counter()
+    for pn in pages:
+        for b in doc[pn].get_text("dict")["blocks"]:
+            for l in b.get("lines", []):
+                for s in l["spans"]:
+                    sizes[round(s["size"], 1)] += len(s["text"].strip())
+    return sizes.most_common(1)[0][0]
+
+
+def _page_lines(page, body, columns, skip_top, skip_bottom):
+    """Lines on a page in reading order: dicts with col, x, y, kind, text, dropcap."""
     width, height = page.rect.width, page.rect.height
     chars, drops, seen = [], [], set()
     for b in page.get_text("rawdict")["blocks"]:
         for l in b.get("lines", []):
             for sp in l["spans"]:
                 size = sp["size"]
+                small_caps = "SC" in sp["font"]
                 for ch in sp["chars"]:
                     x, y = ch["origin"]
                     x0, y0, x1, y1 = ch["bbox"]
                     if y0 < skip_top or y1 > height - skip_bottom:
                         continue
+                    if size < body * SUPERSCRIPT and ch["c"].strip():
+                        continue        # note marker (its spaces are kept)
                     col = min(int(x // (width / columns)), columns - 1)
-                    if size >= DROP_CAP_SIZE:
+                    if size >= body * DROP_CAP:
                         if ch["c"].strip():
                             drops.append({"col": col, "c": ch["c"], "y0": y0, "y1": y1})
                         continue
-                    if size >= HEADING_SIZE:
+                    if size > body * HEADING:
                         # Fake bold: same glyph redrawn within ~1pt. Keep one.
                         rx, ry = round(x), round(y)
                         if any((ch["c"], rx + dx, ry + dy) in seen
                                for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
                             continue
                         seen.add((ch["c"], rx, ry))
-                    chars.append({"col": col, "x": x, "y": y, "size": size, "c": ch["c"]})
+                    c = ch["c"].upper() if small_caps else ch["c"]
+                    chars.append({"col": col, "x": x, "y": y, "size": size, "c": c})
 
     # Cluster characters into lines per column by baseline.
     chars.sort(key=lambda c: (c["col"], c["y"], c["x"]))
@@ -72,27 +103,35 @@ def _page_lines(page, columns, skip_top, skip_bottom):
     for g in groups:
         g.sort(key=lambda c: c["x"])
         text = " ".join("".join(c["c"] for c in g).split())
-        if not text:
-            continue
         ink = [c for c in g if c["c"].strip()]
-        big = sum(c["size"] >= HEADING_SIZE for c in ink)
+        if not ink:
+            continue
+        size = Counter(round(c["size"], 1) for c in ink).most_common(1)[0][0]
+        kind = "heading" if size > body * HEADING else "small" if size <= body * FOOTNOTE else "body"
         out.append({"col": g[0]["col"], "x": ink[0]["x"], "y": g[0]["y"],
-                    "heading": big > len(ink) / 2, "text": text, "dropcap": False})
+                    "kind": kind, "text": text, "dropcap": False})
+
+    # Footnotes: small lines below the last body line of their column.
+    last = {}
+    for l in out:
+        if l["kind"] == "body":
+            last[l["col"]] = max(last.get(l["col"], 0), l["y"])
+    out = [l for l in out if not (l["kind"] == "small" and l["y"] > last.get(l["col"], 0))]
+    for l in out:
+        if l["kind"] == "small":
+            l["kind"] = "body"     # small text within the body (quotes, tables)
 
     # Attach each drop cap to the first line beside it; lines beside it are
     # pushed right by the cap, which is not a paragraph indent.
     for d in drops:
         beside = [l for l in out if l["col"] == d["col"] and d["y0"] - 2 <= l["y"] <= d["y1"] + 2
-                  and not l["heading"]]
+                  and l["kind"] == "body"]
         if beside:
             beside[0]["text"] = d["c"] + beside[0]["text"]
             beside[0]["dropcap"] = "first"
             for l in beside[1:]:
                 l["dropcap"] = True
     return out
-
-
-STRUCTURE = ("BOOK ", "CHAPTER ", "PART ", "INTRODUCTION", "CONCLUSION", "APPENDIX")
 
 
 def _join(a, b):
@@ -105,21 +144,37 @@ def _join(a, b):
     return f"{a} {b}"
 
 
-def extract(pdf_path, start_page=1, columns=1, skip_top=0, skip_bottom=0):
-    """Parse a PDF into [{"type": "heading"|"para", "text": str}, ...]."""
+LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
+
+
+def _clean(text):
+    text = text.translate(LIGATURES)
+    text = re.sub(r"[\x00-\x1f]", " ", text)                  # glyphs with no text (braces)
+    text = re.sub(r"(?<=\S)[*†‡§]+", "", text)            # footnote markers
+    text = re.sub(r"(?:\s*\.){4,}", " … ", text)           # dot leaders in tables
+    return " ".join(text.split())
+
+
+def extract(pdf_path, start_page=1, end_page=None, skip_pages=(), columns=1,
+            skip_top=0, skip_bottom=0):
+    """Parse a PDF into [{"type": "heading"|"para", "text": str}, ...].
+    Page numbers are 1-based PDF pages, inclusive."""
     doc = pymupdf.open(pdf_path)
+    last_page = end_page or doc.page_count
+    pages = [pn - 1 for pn in range(start_page, last_page + 1) if pn not in skip_pages]
+    body = _body_size(doc, pages)
+
     items = []
     current = None      # item being built
-    for pn in range(start_page - 1, doc.page_count):
-        page = doc[pn]
-        lines = _page_lines(page, columns, skip_top, skip_bottom)
+    for pn in pages:
+        lines = _page_lines(doc[pn], body, columns, skip_top, skip_bottom)
         # Left edge of each column on this page = its smallest x.
         left = {}
         for l in lines:
-            if not l["heading"] and not l["dropcap"]:
+            if l["kind"] == "body" and not l["dropcap"]:
                 left[l["col"]] = min(left.get(l["col"], l["x"]), l["x"])
         for l in lines:
-            kind = "heading" if l["heading"] else "para"
+            kind = "heading" if l["kind"] == "heading" else "para"
             indented = (l["dropcap"] == "first"
                         or (not l["dropcap"] and l["x"] - left.get(l["col"], l["x"]) > INDENT))
             new = (
@@ -133,15 +188,19 @@ def extract(pdf_path, start_page=1, columns=1, skip_top=0, skip_bottom=0):
                 items.append(current)
             else:
                 current["text"] = _join(current["text"], l["text"])
-    return items
+    for it in items:
+        it["text"] = _clean(it["text"])
+    return [it for it in items if re.search(r"\w", it["text"])]
 
 
 def load_book(cfg, cache_dir):
     pdf = cfg["file"]
-    cache = cache_dir / f"{pdf.stem}.json"
+    opts = cfg.get("pdf", {})
+    key = hashlib.sha1(json.dumps([EXTRACT_VERSION, opts], sort_keys=True).encode()).hexdigest()[:8]
+    cache = cache_dir / f"{pdf.stem}.{key}.json"
     if cache.exists() and cache.stat().st_mtime >= pdf.stat().st_mtime:
         return json.loads(cache.read_text())
-    items = extract(pdf, **cfg.get("pdf", {}))
+    items = extract(pdf, **opts)
     for it in items:
         it["words"] = len(it["text"].split())
     cache_dir.mkdir(parents=True, exist_ok=True)
@@ -165,8 +224,12 @@ def choose_chunk(items, start, target):
     return end
 
 
+def _state_path(cfg):
+    return cfg["state_dir"] / f"{cfg['file'].stem}.json"
+
+
 def _state(cfg):
-    path = cfg["state"]
+    path = _state_path(cfg)
     return json.loads(path.read_text()) if path.exists() else {"history": {}}
 
 
@@ -212,7 +275,7 @@ def build(ctx):
         blocks.append(heading(it["text"]) if it["type"] == "heading" else para(it["text"]))
 
     ctx.reading_range = (start, end)
-    return Section(title=f"Reading · {cfg['title']}", style="reading", blocks=blocks)
+    return Section(title="Reading", style="reading", blocks=blocks)
 
 
 def finalize(ctx):
@@ -221,5 +284,6 @@ def finalize(ctx):
         return
     state = _state(cfg)
     state["history"][ctx.date.isoformat()] = list(ctx.reading_range)
-    cfg["state"].parent.mkdir(parents=True, exist_ok=True)
-    cfg["state"].write_text(json.dumps(state, indent=1))
+    path = _state_path(cfg)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(state, indent=1))
