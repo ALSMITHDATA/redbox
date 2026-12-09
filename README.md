@@ -62,12 +62,11 @@ Outputs: `booklet.pdf` (A6, for screen) and `print-a4.pdf` (imposed, for printin
 ```
 config.py      settings only
 print.py       orchestrator
-sections/      one file per booklet section (files created as needed)
-sources/       shared data access, e.g. mac_calendar.py
+sections/      one file per booklet section, each owning its data source (created as needed)
 templates/     Typst: booklet.typ (A6), impose.typ (A4)
 curriculum/    markdown/csv learning plans
 ```
 
-1. **Collectors:** one module per section that fetches or selects content and writes it in a standard structured form.
+1. **Sections:** one module per section that fetches its own data and returns it in a standard structured form.
 2. **Typesetting:** Typst templates render the A6 booklet PDF.
 3. **Imposition:** `templates/impose.typ` lays the A6 pages onto A4 sheets in cut-and-stack order, producing the print PDF.
