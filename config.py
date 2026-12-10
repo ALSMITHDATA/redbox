@@ -23,6 +23,8 @@ DAYS_AHEAD = 1
 SECTIONS = [
     {"module": "weather", "enabled": True, "group": "Today"},
     {"module": "agenda", "enabled": True, "group": "Today"},
+    {"module": "workout", "enabled": True, "group": "Today"},
+    {"module": "chores", "enabled": True, "group": "Today"},
     {"module": "notes", "enabled": True, "group": "Today"},
     {"module": "latin", "enabled": True},
     {"module": "reading", "enabled": True},
@@ -60,6 +62,29 @@ LATIN = {
     "file": CURRICULUM_DIR / "Latin" / "prompts.md",
     "intervals": [1, 3, 7, 16, 35, 80],
     "progress": DATA_DIR / "latin" / "progress.json",
+}
+
+# Daily rotations (workout, chores): lines rotate daily from start to end
+# (inclusive). On dates in an AWAY range (inclusive) the last item is dropped,
+# or the whole section with "away_skip": "all".
+AWAY = [("2026-12-23", "2027-01-03")]
+
+# Press-ups start at `start` and rise by `step` every 7 days, first on day
+# `first_rise`.
+WORKOUT = {
+    "file": CURRICULUM_DIR / "Workout" / "programme.md",
+    "start": "2026-12-11",
+    "end": "2027-02-28",
+    "pressups": {"start": 25, "step": 25, "first_rise": 4},
+    "away": AWAY,
+}
+
+CHORES = {
+    "file": CURRICULUM_DIR / "Chores" / "chores.md",
+    "start": "2026-12-11",
+    "end": "2027-02-28",
+    "away": AWAY,
+    "away_skip": "all",             # no chores while away
 }
 
 # Calendar names as shown in Calendar.app.

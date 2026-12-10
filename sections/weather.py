@@ -73,7 +73,10 @@ def _compass(deg):
 
 
 def _num(x, fmt="{:.0f}"):
-    return fmt.format(x) if x is not None else "—"
+    if x is None:
+        return "—"
+    s = fmt.format(x)
+    return s[1:] if s.startswith("-") and float(s) == 0 else s   # no "-0"
 
 
 def build(ctx):
