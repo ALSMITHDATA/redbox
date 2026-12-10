@@ -32,6 +32,14 @@
     place(top + left, dy: cell-h * j, line(start: (0pt, 0pt), end: (tick, 0pt), stroke: st))
     place(top + right, dy: cell-h * j, line(start: (0pt, 0pt), end: (-tick, 0pt), stroke: st))
   }
+  // Faint dotted guide along each full cut line (falls in the page margins).
+  let dots = (paint: luma(110), thickness: 0.4pt, dash: "dotted")
+  for i in range(1, cols) {
+    place(top + left, dx: cell-w * i, line(start: (0pt, 0pt), end: (0pt, sheet.height * 1mm), stroke: dots))
+  }
+  for j in range(1, rows) {
+    place(top + left, dy: cell-h * j, line(start: (0pt, 0pt), end: (sheet.width * 1mm, 0pt), stroke: dots))
+  }
 }
 
 #for s in range(n-sheets) {
