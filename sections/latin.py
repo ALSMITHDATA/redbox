@@ -17,7 +17,7 @@ built that night is shown at the next build.
 import json
 from datetime import date, timedelta
 
-from . import Section, notepages, para
+from . import Section, notepages, pagebreak, para
 
 
 def _prompts(path):
@@ -58,14 +58,21 @@ def build(ctx):
     ctx.latin_plan = plan
 
     blocks = []
+
+    def page(*b):                       # each prompt gets its own ruled page
+        if blocks:
+            blocks.append(pagebreak())
+        blocks.extend(b)
+
     if plan["new"]:
         n = prompts.index(plan["new"]) + 1 if plan["new"] in prompts else "?"
-        blocks += [para(f"New: prompt {n} of {len(prompts)}."), para(plan["new"]), notepages(1)]
+        page(para(f"New: prompt {n} of {len(prompts)}."), para(plan["new"]), notepages(1))
     for text in plan["reviews"]:
         it = items[text]
         ago = (ctx.date - date.fromisoformat(it["intro"])).days
-        blocks += [para(f"Review, {_ordinal(it['step'] + 1)} time (first seen {ago} days ago)."),
-                   para(text), notepages(1)]
+        nth = 1 + sum(text in h["reviews"] for d, h in state["history"].items() if d < day)
+        page(para(f"Review, {_ordinal(nth)} time (first seen {ago} days ago)."),
+             para(text), notepages(1))
     if not plan["new"]:
         blocks.insert(0, para(f"No new prompt tonight: all {len(prompts)} in "
                               f"{cfg['file'].name} have been introduced. Add more."))

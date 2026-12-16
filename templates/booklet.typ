@@ -28,8 +28,30 @@
   } else if b.type == "para" {
     par(b.text)
   } else if b.type == "verse" {
-    block(inset: (left: 1em), above: 0.8em, below: 0.8em,
-      b.lines.map(l => par(first-line-indent: 0pt, l)).join())
+    let lead = b.at("leading", default: none)
+    block(inset: (left: 1em), above: 0.8em, below: 0.8em, {
+      set par(leading: lead * 1em, spacing: lead * 1em) if lead != none
+      b.lines.map(l => par(first-line-indent: 0pt, justify: false, l)).join()
+    })
+  } else if b.type == "scansion" {
+    // Each line: a grid with stress marks above syllables; feet split by rules.
+    for l in b.lines {
+      let cells = ()
+      for it in l {
+        if "t" in it {
+          cells.push(align(center, text(size: 1em, fill: luma(60), it.m)))
+        } else { cells.push([]) }
+      }
+      for it in l {
+        if "t" in it { cells.push(it.t) }
+        else if it.sep == "|" {
+          cells.push(box(height: 0.8em, inset: (x: 0.12em),
+            line(angle: 90deg, length: 0.8em, stroke: 0.4pt + luma(130))))
+        } else { cells.push(h(0.3em)) }
+      }
+      block(above: 0.9em, below: 0.9em,
+        grid(columns: l.len(), row-gutter: 0.25em, align: bottom, ..cells))
+    }
   } else if b.type == "bullets" {
     list(spacing: 0.6em, ..b.items.map(i => par(justify: false, i)))
   } else if b.type == "writing" {
@@ -56,6 +78,10 @@
         place(bottom, line(length: 10mm, stroke: 0.3pt + luma(170)))))
     ruled
     for _ in range(b.pages - 1) { pagebreak(); ruled }
+  } else if b.type == "scan" {
+    // A scanned page image, scaled to fill the rest of the page.
+    block(width: 100%, height: 1fr, above: 0.4em,
+      align(center, image(b.src, width: 100%, height: 100%, fit: "contain")))
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }
