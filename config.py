@@ -27,6 +27,7 @@ SECTIONS = [
     {"module": "chores", "enabled": True, "group": "Today"},
     {"module": "notes", "enabled": True, "group": "Today"},
     {"module": "latin", "enabled": True},
+    {"module": "progymnasmata", "enabled": True},
     {"module": "reading", "enabled": True},
 ]
 
@@ -62,6 +63,19 @@ LATIN = {
     "file": CURRICULUM_DIR / "Latin" / "prompts.md",
     "intervals": [1, 3, 7, 16, 35, 80],
     "progress": DATA_DIR / "latin" / "progress.json",
+}
+
+# Progymnasmata: daily composition and memory exercises. Each takes the next
+# unused entry from its file; a night without a build rolls over.
+PROGYMNASMATA = {
+    "lines": CURRICULUM_DIR / "Progymnasmata" / "lines.md",
+    "polti": CURRICULUM_DIR / "Progymnasmata" / "Raw source material"
+             / "poltithirtysixdramaticsituations.pdf",
+    "libanius": CURRICULUM_DIR / "Progymnasmata" / "Raw source material" / "Libanius.pdf",
+    "saintsbury": CURRICULUM_DIR / "Progymnasmata" / "Raw source material"
+                  / "Saintsbury - History of English Prose Rhythm.pdf",
+    "saintsbury_pages": 2,          # book pages a night (~240 nights for the 482)
+    "progress": DATA_DIR / "progymnasmata" / "progress.json",
 }
 
 # Daily rotations (workout, chores): lines rotate daily from start to end
@@ -109,6 +123,7 @@ PAGE = {
 STYLES = {
     "standard": {},
     "reading": {"font_size": 8, "margin_right": 28},   # wide right margin for notes
+    "facsimile": {"margin_side": 5, "margin_bottom": 5},   # scanned book pages
 }
 
 # --- Printing ----------------------------------------------------------------

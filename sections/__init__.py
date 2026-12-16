@@ -9,12 +9,14 @@ clear the module's own state (e.g. notes are archived and emptied).
 Block types (dicts):
     {"type": "heading", "text": str}
     {"type": "para", "text": str}
-    {"type": "verse", "lines": [str, ...]}
+    {"type": "verse", "lines": [str, ...], "leading"?: em}   # optional wide spacing
+    {"type": "scansion", "lines": [[{"t", "m"} | {"sep"}, ...], ...]}   # see progymnasmata.py
     {"type": "bullets", "items": [str, ...]}
     {"type": "writing", "lines": int}        # ruled space for handwriting
     {"type": "notepages", "pages": int}      # whole ruled pages: fills the current one, then n-1 more
     {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
     {"type": "table", "header": [str, ...], "rows": [[str, ...], ...], "align": [str, ...]}
+    {"type": "scan", "src": "/build/...png"}   # an image filling the rest of the page
     {"type": "pagebreak"}
 """
 
