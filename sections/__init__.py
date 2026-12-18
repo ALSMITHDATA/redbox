@@ -17,6 +17,7 @@ Block types (dicts):
     {"type": "rows", "rows": [[left, right], ...]}   # two-column list (times, labels)
     {"type": "table", "header": [str, ...], "rows": [[str, ...], ...], "align": [str, ...]}
     {"type": "scan", "src": "/build/...png"}   # an image filling the rest of the page
+    {"type": "precepts", "title": str, "items": [{"text": str, "subs": [str, ...]}, ...]}
     {"type": "pagebreak"}
 """
 

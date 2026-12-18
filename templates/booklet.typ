@@ -82,6 +82,20 @@
     // A scanned page image, scaled to fill the rest of the page.
     block(width: 100%, height: 1fr, above: 0.4em,
       align(center, image(b.src, width: 100%, height: 100%, fit: "contain")))
+  } else if b.type == "precepts" {
+    // Fixed reminder page: centred title, numbered precepts, dashed sub-points.
+    block(below: 1em, width: 100%, align(center,
+      text(size: 1.35em, style: "italic", b.title)))
+    set par(justify: false, leading: 0.4em)
+    set text(hyphenate: false)
+    for (i, it) in b.items.enumerate() {
+      block(above: 0.8em, below: 0.3em, sticky: true, grid(
+        columns: (2.2em, 1fr),
+        align(right, text(weight: "bold", numbering("I.", i + 1) + h(0.5em))),
+        text(weight: "bold", it.text)))
+      block(above: 0pt, below: 0pt, inset: (left: 2.2em),
+        list(marker: [–], spacing: 0.4em, tight: true, ..it.subs))
+    }
   } else if b.type == "pagebreak" {
     pagebreak(weak: true)
   }

@@ -26,6 +26,7 @@ SECTIONS = [
     {"module": "workout", "enabled": True, "group": "Today"},
     {"module": "chores", "enabled": True, "group": "Today"},
     {"module": "notes", "enabled": True, "group": "Today"},
+    {"module": "precepts", "enabled": True},
     {"module": "latin", "enabled": True},
     {"module": "progymnasmata", "enabled": True},
     {"module": "reading", "enabled": True},
@@ -112,18 +113,21 @@ PAGE = {
     "width": 105,             # A6
     "height": 148,
     "margin_top": 16,         # clip + running header
-    "margin_bottom": 8,
+    "margin_bottom": 11,      # generous: survives duplex misregistration + cutting
     "margin_side": 9,
     "font": "Libertinus Serif",  # bundled with Typst
     "font_size": 9,
     "leading": 0.5,           # space between lines, in em
 }
 
+PRECEPTS = {"file": CURRICULUM_DIR / "Precepts" / "precepts.md"}
+
 # Page styles a section can request; each overrides PAGE values.
 STYLES = {
     "standard": {},
     "reading": {"font_size": 8, "margin_right": 28},   # wide right margin for notes
-    "facsimile": {"margin_side": 5, "margin_bottom": 5},   # scanned book pages
+    "facsimile": {"margin_side": 8, "margin_bottom": 9},   # scanned book pages
+    "precepts": {"font_size": 7.5, "margin_side": 8, "margin_bottom": 9},   # one dense page
 }
 
 # --- Printing ----------------------------------------------------------------

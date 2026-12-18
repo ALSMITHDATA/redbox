@@ -44,7 +44,7 @@ import pymupdf
 
 from . import Section, heading, notepages, para
 
-EXTRACT_VERSION = 5    # bump to invalidate cached extractions
+EXTRACT_VERSION = 6    # bump to invalidate cached extractions
 
 # Thresholds as multiples of the body text size.
 HEADING = 1.01         # lines mostly above this are headings
@@ -72,7 +72,7 @@ def _body_size(doc, pages):
 def _page_lines(page, body, columns, skip_top, skip_bottom):
     """Lines on a page in reading order: dicts with col, x, y, kind, text, dropcap."""
     width, height = page.rect.width, page.rect.height
-    chars, drops, seen = [], [], set()
+    chars, drops, seen = [], [], {}
     for b in page.get_text("rawdict")["blocks"]:
         for l in b.get("lines", []):
             for sp in l["spans"]:
@@ -90,13 +90,17 @@ def _page_lines(page, body, columns, skip_top, skip_bottom):
                         if ch["c"].strip():
                             drops.append({"col": col, "c": ch["c"], "y0": y0, "y1": y1})
                         continue
-                    if size > body * HEADING:
-                        # Fake bold: same glyph redrawn within ~1pt. Keep one.
+                    # Fake bold: the same glyph redrawn a fraction of a point
+                    # away. Keep one. Headings keep the old ~1-2pt slack; at body size the
+                    # tolerance is tight (real double letters are ~3pt apart).
+                    if ch["c"].strip():
+                        tol = 2.0 if size > body * HEADING else 0.6
                         rx, ry = round(x), round(y)
-                        if any((ch["c"], rx + dx, ry + dy) in seen
-                               for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                        if any(abs(px - x) <= tol and abs(py - y) <= tol
+                               for dx in (-1, 0, 1) for dy in (-1, 0, 1)
+                               for px, py in seen.get((ch["c"], rx + dx, ry + dy), ())):
                             continue
-                        seen.add((ch["c"], rx, ry))
+                        seen.setdefault((ch["c"], rx, ry), []).append((x, y))
                     c = ch["c"].upper() if small_caps else ch["c"]
                     chars.append({"col": col, "x": x, "y": y, "size": size, "c": c})
 

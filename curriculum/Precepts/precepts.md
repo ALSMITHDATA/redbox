@@ -1,0 +1,34 @@
+# Choose Greatness over Pettiness
+
+- Let nothing disturb my equanimity
+  - Show no frustration or impatience if my plans are unavoidably thwarted
+  - Take a few minutes, now, to do some breathing exercises and embrace my old stoic disposition
+- Small hardships are always surmountable
+  - Overcome fatigue: rise at 3:45. Only vary this if necessary to sustain health (protect a minimum of 15hrs sleep across a rolling three days)
+  - Overcome hunger: eat according to diet, not whim
+  - Overcome physical discomfort: sit with good posture
+- Lose no time: patiently pluck every second I can find from the jaws of distraction
+  - No online slop
+  - No inconsequential reading
+  - No digressions
+- Be cheerful, and ignore morose and idle speculation
+  - Have optimism about my trajectory
+  - Accept my past as a closed book that does not constrain the future
+  - Find excitement and confidence in sharing my creative ideas
+- Reject small and petty temptations
+  - Eliminate self-destructive and unsocial habits (picking my hangnails etc.)
+  - Always sacrifice personal comfort to social amiability and dignity: habit will make this painless
+- Embrace emotional expression
+  - Directly communicate my needs without passive-aggression
+  - Frankly admit what I want from others without self-consciousness
+  - Be vulnerable, and share concerns and doubts with friends
+- Cast aside faintheartedness and work with dispatch
+  - Aim for exhaustion in physical training
+  - Block as much time as possible for total focus on a single task
+- Always do the difficult thing. Put the dreaded task first and its dread will fade
+  - Write before I read
+  - Execute before I plan
+  - Ask myself: ‘Is this the richest and most intense way I could approach this task, or am I holding back?’
+- Never complain, never explain
+  - Let no one else suffer on account of my petty frustrations
+  - Do not trumpet small achievements: let them speak for themselves

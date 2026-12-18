@@ -72,7 +72,7 @@ def events_on(day: date, include=None, exclude=()):
     predicate = store.predicateForEventsWithStartDate_endDate_calendars_(_ns(start), _ns(end), None)
 
     events = []
-    for ev in store.eventsMatchingPredicate_(predicate):
+    for ev in store.eventsMatchingPredicate_(predicate) or []:   # None when no events
         cal = ev.calendar().title()
         if (include is not None and cal not in include) or cal in exclude:
             continue

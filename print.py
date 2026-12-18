@@ -3,6 +3,8 @@
     python print.py                     # build for tomorrow
     python print.py --date 2026-12-25   # build for a given date
     python print.py --only weather      # build a single section
+    python print.py --skip weather      # leave a section out of this build
+    python print.py --days 17           # build 17 consecutive days from --date
     python print.py --open              # open the PDFs when done
     python print.py --print             # send the A4 PDF to the printer
 """
@@ -29,12 +31,16 @@ def parse_args():
     ap.add_argument("--date", type=date.fromisoformat,
                     default=date.today() + timedelta(days=config.DAYS_AHEAD))
     ap.add_argument("--only", help="build only this section module")
+    ap.add_argument("--skip", action="append", default=[],
+                    help="leave this section module out (repeatable)")
+    ap.add_argument("--days", type=int, default=1,
+                    help="build this many consecutive days, starting at --date")
     ap.add_argument("--open", action="store_true", help="open PDFs when done")
     ap.add_argument("--print", action="store_true", help="send to printer")
     return ap.parse_args()
 
 
-def build_sections(ctx, only=None):
+def build_sections(ctx, only=None, skip=()):
     """Run each enabled section module. A failing module yields a placeholder page.
 
     Returns (sections, modules that built successfully)."""
@@ -42,6 +48,8 @@ def build_sections(ctx, only=None):
     for entry in config.SECTIONS:
         name = entry["module"]
         if only and name != only:
+            continue
+        if name in skip:
             continue
         if not only and not entry.get("enabled", True):
             continue
@@ -138,11 +146,16 @@ def split_for_manual_duplex(a4):
 
 def main():
     args = parse_args()
-    build_dir = config.BUILD_DIR / args.date.isoformat()
-    build_dir.mkdir(parents=True, exist_ok=True)
-    ctx = Context(date=args.date, config=config, build_dir=build_dir)
+    for i in range(args.days):
+        build_day(args, args.date + timedelta(days=i))
 
-    sections, built = build_sections(ctx, args.only)
+
+def build_day(args, day):
+    build_dir = config.BUILD_DIR / day.isoformat()
+    build_dir.mkdir(parents=True, exist_ok=True)
+    ctx = Context(date=day, config=config, build_dir=build_dir)
+
+    sections, built = build_sections(ctx, args.only, args.skip)
     if not sections:
         sys.exit("Nothing to print: no enabled sections produced content"
                  + (f" (--only {args.only!r})" if args.only else "") + ".")
